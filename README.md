@@ -16,7 +16,8 @@ built to trade rarely and only on moves big enough to pay for that.
   is above its own 4-hour EMA.
 - **Exit:** a trailing stop below the highest close since entry, 4 hourly sigmas of the asset's
   own volatility wide and never tighter than 150 bps, about five round-trip costs, so ordinary
-  noise does not churn the position.
+  noise does not churn the position. Like an entry, a stop needs two consecutive closes, so a
+  single odd print in a thin pool never sells a winner.
 - **Size:** at most 24% of equity per asset, less when the stop is wide (about 0.6% of equity at
   risk per position), and never more than 0.1% of the pool's depth.
 - **Risk:** a 60-minute cooldown after each exit, and a 3% drawdown of the whole book flattens
@@ -26,7 +27,7 @@ built to trade rarely and only on moves big enough to pay for that.
   Each costs about half a cent; they are not a source of profit.
 
 On the kit's dev window (the 24 hours before the opening) the local grader scores it at
-+4.84 USDC net of every fee, with 24 trades and a 1.1% maximum drawdown.
++5.32 USDC net of every fee, with 24 trades and a 1.1% maximum drawdown.
 
 Honest caveats: that is one day of data. In testing I found no short-horizon signal that
 survives the round-trip cost, so this is a deliberately low-turnover design rather than a

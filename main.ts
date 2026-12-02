@@ -80,6 +80,7 @@ interface Asset {
   variance: number | null; // EWMA of squared 1-minute log returns
   role: Role;
   peak: number; // highest close since entry
+  below: number; // consecutive closes under the trailing stop
   lastExitSeq: number;
 }
 
@@ -115,6 +116,7 @@ class TideRider {
       variance: null,
       role: 'flat' as Role,
       peak: 0,
+      below: 0,
       lastExitSeq: -1_000_000,
     }));
   }
@@ -205,7 +207,10 @@ class TideRider {
       const has = qtyOf(a.symbol) - probeUnits(a.symbol) > 0n;
       if (a.role === 'buying') {
         a.role = has ? 'long' : 'flat';
-        if (has) a.peak = a.closes[a.closes.length - 1];
+        if (has) {
+          a.peak = a.closes[a.closes.length - 1];
+          a.below = 0;
+        }
       } else if (a.role === 'selling') {
         if (has) a.role = 'long';
         else {
@@ -236,11 +241,14 @@ class TideRider {
     };
 
     // Exits first: trailing stops and the brake. An exit sells every unit, a probe's included.
+    // Like an entry, a stop needs two consecutive closes, so one odd print never sells a winner;
+    // the brake sells at once.
     for (const a of this.assets) {
       if (a.role !== 'long') continue;
       const close = a.closes[a.closes.length - 1];
       if (close > a.peak) a.peak = close;
-      if (paused || close < a.peak * (1 - this.trailBps(a) / 1e4)) {
+      if (batch.bars.some((b) => b.symbol === a.symbol)) a.below = close < a.peak * (1 - this.trailBps(a) / 1e4) ? a.below + 1 : 0;
+      if (paused || a.below >= 2) {
         sell(a.symbol, qtyOf(a.symbol));
         a.role = 'selling';
         if (this.probe !== null && this.probe.symbol === a.symbol) this.probe = null;
